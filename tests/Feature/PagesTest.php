@@ -102,3 +102,15 @@ it('shows editors a preview', function () {
 
     expect((new PageGate)($page))->toBeNull();
 });
+
+it('returns a member to the localized restricted page with its query after password sign-in', function () {
+    siteUser();
+    $target = '/en/blog/coffee-club?from=member%20news';
+    $login = $this->get($target)->assertRedirect()->headers->get('Location');
+    expect($login)->toBe('http://localhost/en/account/login');
+    $this->get($login)->assertOk();
+    $this->post(Account::url('sunrice.account.login.attempt'), [
+        'email' => 'ana@example.com', 'password' => 'secret-pass',
+    ])->assertRedirect('http://localhost'.$target);
+    $this->get($target)->assertOk()->assertSee('About Coffee club.');
+});
