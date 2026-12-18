@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add collection and entry previews, a paywall divider, audience blocks and a Blade `@restricted` condition. Requires CMS and Admin 0.8.20 or newer in 0.8. Run `php artisan migrate`, republish both bundles and clear site caches. Custom access views should use `$previewParagraphs`. Restricted teaser search hits and raw field values are withheld.
+
 - Support `sunrice/account` `^0.2.1 || ^0.3.11` so sites can install Content Restriction alongside Commerce without downgrading Account.
 
 - Choosing `/` as the destination for restricted pages now redirects to the localized home page.

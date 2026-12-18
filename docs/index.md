@@ -58,14 +58,16 @@ variables (`$page`, `$entry` or `$term`, `$title`…) and:
 | `$signInUrl` | For a guest: the sign-in page, which brings them back here |
 | `$registerUrl` | For a guest: the registration page, or null when visitors can't create an account |
 
-So a teaser can show the entry's intro:
+Use the plain text paragraphs that the access policy selected for this page.
 
 ```blade
 @extends(\Sunrice\Account\View\Layout::site())
 
 @section('content')
     <h1>{{ $title }}</h1>
-    <p>{{ $values['intro'] ?? '' }}</p>
+    @foreach ($previewParagraphs as $paragraph)
+        <p>{{ $paragraph }}</p>
+    @endforeach
     @unless ($signedIn)
         <a href="{{ $signInUrl }}">Sign in to read on</a>
     @endunless
@@ -75,11 +77,58 @@ So a teaser can show the entry's intro:
 Its lines are in `content-restriction::restriction` (English and Indonesian). Publish them with
 `php artisan vendor:publish --tag=content-restriction-translations`.
 
+## Public previews
+
+Under **Settings → Restricted content → Public previews**, set a default next to each collection.
+Leave it blank or enter `none` to keep the normal redirect or message. In the entry's **Access**
+card choose **Use collection settings** or pick a different preview. A preview keeps visitors
+on the restricted page with the access message. Access permissions still decide who sees the full page.
+
+| Example | Public text |
+| --- | --- |
+| `2 paragraphs` | First two nonempty top-level paragraphs, up to 100 |
+| `50 words` | First 50 whitespace-separated words, up to 5000 |
+| `20%` | First fifth of the words, rounded down. Accepts 1–99% |
+| `manual intro` | The translated intro field. An entry can also supply a plain excerpt shared across languages |
+| `divider` | Everything before the first paywall divider. No divider gives no preview |
+
+The default field is `body`. Append a field handle as in `20% article` or set **Source field**
+in the card. Use a dedicated field for a manual excerpt. Text, textarea and rich text work.
+For a single unspaced CJK passage the count uses characters. A count larger than a short
+article can show the entire passage. Automatic previews omit audience blocks and stop at the
+first divider. The preview uses escaped text. Custom message views should use
+`$previewParagraphs` instead of reading fields directly.
+
+## Restrict parts of an open page
+
+In the rich text toolbar insert **Paywall divider** where members-only reading begins.
+A guest sees a sign-in link and, when registration is open, a registration link.
+For a specific section select its paragraphs and choose **Audience**. Choose everyone,
+guests, members, any of the selected roles, or everyone except holders of the selected
+roles (including guests in the audience). Reopen **Audience** inside a section to edit
+or remove its rule. A section cannot grant access to the page itself or bypass a divider.
+
+For Blade templates use the site account guard through the directive.
+
+```blade
+@restricted('premium')
+    <p>Premium content</p>
+@else
+    <p>Premium membership required.</p>
+@endrestricted
+```
+
+Use `@restricted()` for any member, `@restricted(['gold', 'premium'])` for either role,
+`@restricted('guests', [])` for guests or `@restricted('except', ['staff'])` for exclusions.
+One string always means a role name. Pages with visitor-dependent blocks skip whole-page caching.
+Use hydrated CMS values in templates and exports. Raw model data, explicit metadata and
+direct public media URLs are outside these controls. Keep private files on protected storage.
+
 ## Lists, search and the sitemap
 
 Entries a visitor can't open are left out of what the site lists: listing and term pages,
 `Cms::entries()` and `<x-sunrice-cms::entries>`, search, menus, entries fields and term counts.
-Collections set to "Still list their entries" keep them in lists as teasers. The sitemap never
+Collections set to "Still list their entries" keep their titles and links in listings. Search still excludes denied entries, and their custom fields are withheld from public data exports. The sitemap never
 lists restricted entries, since search engines can't sign in. Cached lists are kept per kind of
 visitor (guests, and each set of roles), so a member's list is never shown to a guest.
 

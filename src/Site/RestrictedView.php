@@ -7,6 +7,7 @@ namespace Sunrice\ContentRestriction\Site;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 use Sunrice\Account\Account;
+use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Site\PageCache;
 use Sunrice\ContentRestriction\Restrictions;
 
@@ -31,6 +32,8 @@ final class RestrictedView
             $signInUrl = $account->signInUrl();
             $registerUrl = $account->settings()->registration && Route::has('sunrice.account.register') ? $account->registerUrl() : null;
         }
-        $view->with(['signedIn' => $signedIn, 'signInUrl' => $signInUrl, 'registerUrl' => $registerUrl]);
+        $entry = $view->getData()['entry'] ?? null;
+        $previewParagraphs = $entry instanceof EntryTranslation ? Preview::paragraphs($entry) : [];
+        $view->with(['previewParagraphs' => $previewParagraphs, 'signedIn' => $signedIn, 'signInUrl' => $signInUrl, 'registerUrl' => $registerUrl]);
     }
 }

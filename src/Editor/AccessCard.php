@@ -44,21 +44,23 @@ final class AccessCard
                     ->options(fn (): array => RestrictionSettings::roleOptions())
                     ->showWhen('access', Restriction::RESTRICTED)
                     ->help('None: any signed-in account.'),
+                ...($record instanceof Entry ? PreviewFields::make() : []),
             ]))
             ->load(function (Entry|Term $record): array {
                 $row = self::row($record);
 
-                return ['access' => $row->access ?? self::DEFAULT, 'roles' => $row?->roleNames() ?? []];
+                return ['access' => $row->access ?? self::DEFAULT, 'roles' => $row?->roleNames() ?? [], ...($record instanceof Entry ? (($row->preview ?? ['preview' => 'inherit']) + PreviewFields::DEFAULTS) : [])];
             })
             ->save(function (Entry|Term $record, array $values): void {
                 $access = $values['access'] ?? self::DEFAULT;
-                if ($access === self::DEFAULT) {
+                $preview = $record instanceof Entry ? PreviewFields::from($values) : null;
+                if ($access === self::DEFAULT && $preview === null) {
                     self::row($record)?->delete();
                 } else {
                     $roles = $access === Restriction::RESTRICTED && is_array($values['roles'] ?? null) ? array_values(array_filter($values['roles'], is_string(...))) : [];
                     Restriction::query()->updateOrCreate(
                         ['restrictable_type' => self::type($record), 'restrictable_id' => $record->id],
-                        ['access' => $access, 'roles' => $roles],
+                        ['access' => $access, 'roles' => $roles, 'preview' => $preview],
                     );
                 }
                 app(Restrictions::class)->changed();

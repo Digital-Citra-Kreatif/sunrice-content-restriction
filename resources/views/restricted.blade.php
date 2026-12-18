@@ -14,6 +14,9 @@
 @section('content')
     <section class="account-auth content-restricted">
         <h1 class="account-auth__title">{{ $title }}</h1>
+        @foreach ($previewParagraphs as $paragraph)
+            <p class="content-restricted__preview">{{ $paragraph }}</p>
+        @endforeach
         @if ($signedIn)
             <p>{{ __('content-restriction::restriction.no_access') }}</p>
         @else
