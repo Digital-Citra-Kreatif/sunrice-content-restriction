@@ -2,15 +2,13 @@
 
 ## Unreleased
 
-- Membership management: Administration → Memberships grants an account a site role as a
-  membership level for a time (`content_memberships`), behind
-  `content-restriction.memberships.view`, `.create`, `.update` and `.delete`. Active grants are
-  merged into `Restrictions::visitorRoles()` for restricted pages, lists and audience blocks; the
-  expiry is exact (at its moment the grant stops counting, no cron) and a revoke takes effect at
-  once. A grant never changes the account's actual roles, and levels never include a role that
-  opens the admin. Run `php artisan migrate`.
-- Protected files: PDFs, safe images and documents uploaded to a dedicated private disk outside the public root, at server-generated UUID paths (a client never supplies a storage path; the public media library is never treated as private). Managed on a permission-gated **Protected files** page in the panel (`content-restriction.files.view`/`.create`/`.delete`), linked from Settings → Restricted content, with a role picker of any member vs selected roles. Signed-in accounts download through the stable named URL `content-restriction.files.download` (`ProtectedFile::url()`); guests and wrong roles are refused via `Restrictions::visitorRoles()` and the file's `Rule`. Downloads stream with `readStream()` + `stream_copy_to_stream()` (no `fpassthru`), `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Run `php artisan migrate` for the `content_protected_files` table.
-- Added an optional daily paywall report for guest impressions, sign-ins and registrations. Run `php artisan migrate` before enabling it.
+## 0.3.0 (2026-12-18)
+
+- Grant existing site roles as membership levels for content access. Memberships can expire automatically or be revoked immediately. They leave permanent account roles and admin access unchanged.
+- Upload protected files to private storage and share stable download links. Access is checked on every request. Existing public media stays public.
+- Optionally track daily guest paywall views, sign-ins and registrations. Conversions use a 30-minute session window. Tracking is off by default.
+
+**Upgrading** — Run `php artisan migrate` and `php artisan sunrice:sync-permissions`. Review staff permissions for Memberships, Protected files and Paywall report. Keep the protected disk outside the public web root. See the [plugin guide](https://github.com/Digital-Citra-Kreatif/sunrice-content-restriction/blob/v0.3.0/docs/index.md).
 
 ## 0.2.1 (2026-12-18)
 
