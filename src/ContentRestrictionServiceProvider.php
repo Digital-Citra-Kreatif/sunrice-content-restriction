@@ -7,6 +7,7 @@ namespace Sunrice\ContentRestriction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -15,6 +16,7 @@ use Sunrice\Cms\Content;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Site\ContentAudience;
 use Sunrice\ContentRestriction\Editor\AccessCard;
+use Sunrice\ContentRestriction\Http\Controllers\DownloadProtectedFileController;
 use Sunrice\ContentRestriction\Listeners\ForgetRestrictions;
 use Sunrice\ContentRestriction\Site\PageGate;
 use Sunrice\ContentRestriction\Site\Reader;
@@ -31,6 +33,7 @@ final class ContentRestrictionServiceProvider extends PackageServiceProvider
     {
         $package
             ->name('content-restriction')
+            ->hasConfigFile()
             ->hasViews()
             ->hasTranslations()
             ->discoversMigrations()
@@ -42,6 +45,18 @@ final class ContentRestrictionServiceProvider extends PackageServiceProvider
         // Per request: the visitor's roles and the entries' own access are read once.
         $this->app->scoped(Restrictions::class);
         $this->app->scoped(ContentAudience::class, Reader::class);
+
+        // The dedicated private disk for protected files, outside the public
+        // root, unless the app has defined a disk under the configured name.
+        $disk = ProtectedFiles::diskName();
+        if (config("filesystems.disks.{$disk}") === null) {
+            $root = config('content-restriction.root');
+            config()->set("filesystems.disks.{$disk}", [
+                'driver' => 'local',
+                'root' => is_string($root) && $root !== '' ? $root : storage_path('app/content-restriction'),
+                'throw' => false,
+            ]);
+        }
     }
 
     public function packageBooted(): void
@@ -64,5 +79,11 @@ final class ContentRestrictionServiceProvider extends PackageServiceProvider
         });
         View::composer(PageGate::VIEW, RestrictedView::class);
         Event::listen(SettingsSaved::class, ForgetRestrictions::class);
+
+        // The stable named URL of a protected file, for rich text and templates.
+        Route::middleware('web')
+            ->get('content-restriction/files/{uuid}', DownloadProtectedFileController::class)
+            ->where('uuid', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+            ->name('content-restriction.files.download');
     }
 }
