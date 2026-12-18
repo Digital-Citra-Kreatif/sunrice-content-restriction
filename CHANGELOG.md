@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.1 (2026-12-18)
+
 - Restricted pages and inline paywalls now share a responsive prompt. Change the messages, button labels and sign-in color in Settings → Restricted content → Paywall. Themes can override CSS variables or a single Blade partial. Custom CSS targeting the old account card should use `.content-restricted` and `.content-paywall` instead.
 
 ## 0.2.0 (2026-12-18)
