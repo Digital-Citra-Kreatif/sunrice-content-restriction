@@ -40,7 +40,9 @@ final class PageGate
             throw new HttpResponseException(app(Account::class)->redirectToSignIn());
         }
         $path = $settings->redirectPath();
-        if ($path !== '' && trim(Locales::split(request()->path())[1], '/') !== $path) {
+        // The configured home page and an unset destination both trim to an empty path.
+        $home = $settings->unauthorized === RestrictionSettings::PAGE && trim($settings->redirectTo) === '/';
+        if (($home || $path !== '') && trim(Locales::split(request()->path())[1], '/') !== $path) {
             throw new HttpResponseException(redirect(url(Locales::prefix($page->locale).'/'.$path)));
         }
 

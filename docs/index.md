@@ -14,6 +14,8 @@ Run the migrations (`php artisan migrate`): the package adds the `content_restri
 
 ## Settings → Restricted content
 
+Choose **A page of the site** and enter `/` to send visitors to the home page in their current language.
+
 Behind the permission `content-restriction.settings.restrictions`.
 
 | Setting | |

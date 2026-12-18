@@ -4,6 +4,8 @@
 
 - Support `sunrice/account` `^0.2.1 || ^0.3.11` so sites can install Content Restriction alongside Commerce without downgrading Account.
 
+- Choosing `/` as the destination for restricted pages now redirects to the localized home page.
+
 - `sunrice/account` comes from Packagist: `composer.json` no longer lists its GitHub repository.
 
 - Each restricted message now links back to its own page after sign-in or registration, even if another page is opened first.
