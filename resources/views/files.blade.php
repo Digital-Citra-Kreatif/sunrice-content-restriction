@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>Protected files</title>
-    <style>
+    <style @if ($nonce = \Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ $nonce }}" @endif>
         body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; color: #202725; }
         h1 { font-size: 1.4rem; }
         table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
@@ -16,6 +16,7 @@
         .errors { background: #fbf0f0; border: 1px solid #eccfcf; padding: .6rem .8rem; margin: 1rem 0; }
         fieldset { border: 1px solid #e3e6e5; margin: 1rem 0; padding: .8rem; }
         label { display: block; margin: .5rem 0 .2rem; }
+        fieldset:has(input[name="access"][value="members"]:checked) .roles { display:none }
         .roles label { display: inline-block; margin-right: 1rem; }
         button { margin-top: .6rem; }
         .muted { color: #6b7472; font-size: .9em; }
@@ -31,6 +32,17 @@
         td { overflow-wrap:anywhere; min-width: 6rem }
         td:nth-child(5) { min-width: 12rem }
         @media(max-width: 42rem) { body { margin-block: 1rem } fieldset { margin-inline: 0; padding: .8rem } }
+        @media(max-width: 42rem) {
+            table, tbody, tr { display: block }
+            thead { position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden }
+            tr { padding-block:.6rem; border-top:1px solid #d7dfdd }
+            td { display:grid; grid-template-columns: 6rem 1fr; gap:.5rem; padding:.25rem 0; border:0 }
+            td::before { content:attr(data-label); color:#52645e; font-size:.88rem }
+            td:first-child, td:last-child { display:block }
+            td:first-child { font-weight:600 }
+            td:first-child::before, td:last-child::before { display:none }
+            .inline button { margin:0; padding-inline:0 }
+        }
     </style>
 </head>
 <body>
@@ -84,11 +96,11 @@
         <tbody>
             @forelse ($files as $file)
                 <tr>
-                    <td>{{ $file->title ?? $file->filename }}<br><span class="muted">{{ $file->filename }}</span></td>
-                    <td>{{ $file->mime_type }}</td>
-                    <td>{{ number_format($file->size / 1024, 1) }} KB</td>
-                    <td>{{ $file->roleNames() === [] ? 'Any signed-in account' : implode(', ', $file->roleNames()) }}</td>
-                    <td><code>{{ $file->url() }}</code></td>
+                    <td>{{ $file->title ?? $file->filename }}@if ($file->title)<br><span class="muted">{{ $file->filename }}</span>@endif</td>
+                    <td data-label="Type">{{ $file->mime_type }}</td>
+                    <td data-label="Size">{{ number_format($file->size / 1024, 1) }} KB</td>
+                    <td data-label="Access">{{ $file->roleNames() === [] ? 'Any signed-in account' : implode(', ', $file->roleNames()) }}</td>
+                    <td data-label="Stable URL"><code>{{ $file->url() }}</code></td>
                     <td>
                         @can('content-restriction.files.delete')
                         <form class="inline"  method="post" action="{{ route('sunrice.admin.content-restriction.files.destroy', ['file' => $file->id]) }}">
