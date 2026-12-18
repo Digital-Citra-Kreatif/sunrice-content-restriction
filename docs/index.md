@@ -77,6 +77,46 @@ Use the plain text paragraphs that the access policy selected for this page.
 Its lines are in `content-restriction::restriction` (English and Indonesian). Publish them with
 `php artisan vendor:publish --tag=content-restriction-translations`.
 
+## Customize the paywall
+
+Open **Settings → Restricted content → Paywall**. Edit the guest heading, explanation,
+sign-in and registration labels, and the message for signed-in readers without access.
+Choose a sign-in button color with the picker or enter a six-digit hex value. Its text
+automatically switches between black and white. Clear the color to follow your theme.
+
+These settings apply to both the full-page message and inline paywall dividers. They
+change presentation only. The registration link appears only when registration is available.
+Custom text is plain text shared across languages. Leave fields blank for the localized
+defaults. For language-specific wording, override the translation keys described above.
+
+### Theme styles
+
+The prompt inherits your site's typography and text color. Set CSS variables in your
+site stylesheet, leaving the button color blank in Settings when styling it here.
+
+```css
+:root {
+    --paywall-accent: #173d33;
+    --paywall-on-accent: white;
+    --paywall-line: #9aaba6;
+    --paywall-radius: 2rem;
+    --paywall-width: 42rem;
+    --paywall-focus: #007a68;
+}
+```
+
+Use `.content-paywall--inline` or `.content-paywall--page` for context-specific changes.
+The default CMS layout loads the styles once through `@stack('head')`. For an independent
+article layout, add `@include('content-restriction::push-styles')` before that stack.
+Set `'styles' => false` in `config/content-restriction.php` to supply all paywall styles yourself.
+
+For a different layout, copy `vendor/sunrice/content-restriction/resources/views/paywall.blade.php`
+to `resources/views/vendor/content-restriction/paywall.blade.php`. This partial receives
+`$inline`, `$signedIn`, `$signInUrl` and `$registerUrl`. Preserve the supplied return URLs
+and check for a null registration URL. Keep preview paragraphs in the outer restricted
+view. Existing custom restricted views can include the shared prompt with
+`@include('content-restriction::paywall', ['inline' => false])`.
+
 ## Public previews
 
 Under **Settings → Restricted content → Public previews**, set a default next to each collection.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Spatie\ResponseCache\Middlewares\CacheResponse;
+use Sunrice\Account\Account;
 use Sunrice\Cms\Actions\Entries\CreateEntry;
 use Sunrice\Cms\Actions\Entries\PublishEntry;
 use Sunrice\Cms\Content;
@@ -84,4 +85,50 @@ it('counts characters for an unspaced CJK preview', function () {
     $this->story->data = ['body' => '<p>一二三四五六七八九十</p>'];
     restrictions(['collections' => ['blog'], 'previews' => $this->key.'20%']);
     expect(Preview::paragraphs($this->story))->toBe(['一二']);
+});
+
+it('shares escaped paywall copy across the divider and restricted pages', function () {
+    restrictions([
+        'guestHeading' => '<b>Field notes</b>',
+        'guestMessage' => 'Read & enjoy',
+        'signInLabel' => 'Log in here',
+        'registerLabel' => 'Join our club',
+    ]);
+    $prompt = $this->story->values()['body'];
+    expect($prompt)->toContain('&lt;b&gt;Field notes&lt;/b&gt;', 'Read &amp; enjoy', 'Log in here', 'Join our club')
+        ->not->toContain('<b>Field notes</b>', '<style', 'Membertext');
+
+    restrictions(['collections' => ['blog'], 'previews' => $this->key.'2 words']);
+    $this->get('/blog/story')->assertOk()->assertSee('<b>Field notes</b>')->assertSee('Read & enjoy')
+        ->assertSee('Log in here')->assertSee('Join our club')->assertSee('One two')->assertDontSee('Membertext');
+});
+
+it('keeps sign-up optional and lets themes supply their own styles', function () {
+    config(['content-restriction.styles' => false]);
+    app(Account::class)->settings()->fill(['registration' => false])->save();
+    restrictions(['registerLabel' => 'Join our club']);
+    expect($this->story->values()['body'])->not->toContain('Join our club', '/account/register');
+
+    restrictions(['collections' => ['blog'], 'previews' => $this->key.'2 words']);
+    $this->get('/blog/story')->assertOk()->assertSee('content-paywall__primary')
+        ->assertDontSee('data-content-paywall')->assertDontSee('Join our club')->assertDontSee('/account/register');
+});
+
+it('shows only the denial message to members without the selected role', function () {
+    restrictions(['collections' => ['blog'], 'roles' => ['premium'], 'deniedMessage' => 'Ask your editor for access.']);
+    $this->actingAs(siteUser([], 'member'), 'account')->get('/blog/story')
+        ->assertOk()->assertSee('Ask your editor for access.')->assertDontSee('Membertext')
+        ->assertDontSee('class="content-paywall__actions"', false);
+});
+
+it('styles dividers hydrated before the layout exactly once and keeps CSS outside the article', function () {
+    view()->addLocation(__DIR__.'/../fixtures');
+    restrictions(['buttonColor' => '#FFCC00']);
+    $body = $this->story->values()['body'];
+    $html = view('cms.layout', ['body' => $body.$body])->render();
+    [$head, $article] = explode('</head>', $html, 2);
+
+    expect(substr_count($head, 'data-content-paywall'))->toBe(1)
+        ->and($head)->toContain('--paywall-accent: #FFCC00', '--paywall-on-accent: #000')
+        ->and($article)->toContain('content-paywall__primary')->not->toContain('<style', 'Membertext');
 });

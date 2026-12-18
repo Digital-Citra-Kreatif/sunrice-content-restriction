@@ -109,3 +109,57 @@ it('validates preview limits on the settings page and the Access card', function
     $this->put($url, ['values' => $values + ['percent' => 30]])->assertSessionHasNoErrors();
     expect(Restriction::query()->sole()->preview['percent'])->toBe(30);
 });
+
+it('saves the paywall words, and clears them back to the localized defaults', function () {
+    $this->actingAs(staff('content-restriction.settings.restrictions'));
+
+    $this->put('/admin/settings/restrictions', [
+        'unauthorized' => 'message',
+        'guestHeading' => 'Members only',
+        'guestMessage' => 'Join the club to read on.',
+        'deniedMessage' => 'Your plan does not open this page.',
+        'signInLabel' => 'Log in',
+        'registerLabel' => 'Join the club',
+    ])->assertSessionHasNoErrors();
+
+    $settings = app(RestrictionSettings::class);
+    expect($settings->guestHeading)->toBe('Members only')
+        ->and($settings->guestMessage)->toBe('Join the club to read on.')
+        ->and($settings->deniedMessage)->toBe('Your plan does not open this page.')
+        ->and($settings->signInLabel)->toBe('Log in')
+        ->and($settings->registerLabel)->toBe('Join the club');
+
+    $this->put('/admin/settings/restrictions', [
+        'unauthorized' => 'message',
+        'guestHeading' => '', 'guestMessage' => '', 'deniedMessage' => '',
+        'signInLabel' => '', 'registerLabel' => '',
+    ])->assertSessionHasNoErrors();
+
+    $settings = app(RestrictionSettings::class);
+    expect($settings->guestHeading)->toBe('')->and($settings->guestMessage)->toBe('')
+        ->and($settings->deniedMessage)->toBe('')->and($settings->signInLabel)->toBe('')
+        ->and($settings->registerLabel)->toBe('');
+});
+
+it('validates the length of the paywall words', function () {
+    $this->actingAs(staff('content-restriction.settings.restrictions'));
+
+    foreach (['guestHeading' => 160, 'guestMessage' => 300, 'deniedMessage' => 300, 'signInLabel' => 80, 'registerLabel' => 80] as $field => $max) {
+        $this->put('/admin/settings/restrictions', ['unauthorized' => 'message', $field => str_repeat('a', $max + 1)])
+            ->assertSessionHasErrors($field);
+        $this->put('/admin/settings/restrictions', ['unauthorized' => 'message', $field => str_repeat('a', $max)])
+            ->assertSessionHasNoErrors();
+    }
+});
+
+it('accepts a six-digit button color and chooses contrasting text', function () {
+    $this->actingAs(staff('content-restriction.settings.restrictions'));
+    $data = ['unauthorized' => 'message'];
+    $this->put('/admin/settings/restrictions', $data + ['buttonColor' => 'red;{}'])
+        ->assertSessionHasErrors('buttonColor');
+    foreach (['#003355' => '#fff', '#FFCC00' => '#000', '' => null] as $color => $foreground) {
+        $this->put('/admin/settings/restrictions', $data + ['buttonColor' => $color])->assertSessionHasNoErrors();
+        $colors = app(RestrictionSettings::class)->buttonColors();
+        expect($colors['foreground'] ?? null)->toBe($foreground);
+    }
+});

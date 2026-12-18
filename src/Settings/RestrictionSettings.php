@@ -55,6 +55,43 @@ final class RestrictionSettings extends Settings
 
     public string $previews = '';
 
+    /** The paywall's heading for guests ('' for the localized default). */
+    public string $guestHeading = '';
+
+    /** The paywall's message for guests ('' for the localized default). */
+    public string $guestMessage = '';
+
+    /** The paywall's message for signed-in accounts without access ('' for the localized default). */
+    public string $deniedMessage = '';
+
+    /** The paywall's sign-in button label ('' for the localized default). */
+    public string $signInLabel = '';
+
+    /** The paywall's register button label ('' for the localized default). */
+    public string $registerLabel = '';
+
+    public string $buttonColor = '';
+
+    /** @return array{background: string, foreground: string}|null */
+    public function buttonColors(): ?array
+    {
+        if (! preg_match('/^#[a-f0-9]{6}$/iD', $this->buttonColor)) {
+            return null;
+        }
+
+        // Compare the relative luminance contrast of black and white text.
+        $linear = static function (string $hex): float {
+            $value = hexdec($hex) / 255;
+
+            return $value <= 0.04045 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+        };
+        $luminance = 0.2126 * $linear(substr($this->buttonColor, 1, 2))
+            + 0.7152 * $linear(substr($this->buttonColor, 3, 2))
+            + 0.0722 * $linear(substr($this->buttonColor, 5, 2));
+
+        return ['background' => $this->buttonColor, 'foreground' => $luminance > 0.179 ? '#000' : '#fff'];
+    }
+
     /** @return array<string,mixed> */
     public function previewFor(int $id): array
     {
@@ -151,6 +188,21 @@ final class RestrictionSettings extends Settings
                     ->showWhen('unauthorized', self::PAGE)
                     ->rules(['required_if:unauthorized,'.self::PAGE, self::rule(self::checkPath(...))])
                     ->help('A path on the site, in each language under its prefix: /members, /en/members.'),
+            ]),
+            Section::make('Paywall')->description('Customize restricted pages and inline dividers. Custom text applies to all languages. Leave fields blank to use the translated defaults.')->columns(2)->schema([
+                TextInput::make('guestHeading')->label('Heading for guests')->maxLength(160)->span(2)
+                    ->placeholder(__('content-restriction::restriction.continue_reading')),
+                TextInput::make('guestMessage')->label('Message for guests')->maxLength(300)->span(2)
+                    ->placeholder(__('content-restriction::restriction.sign_in_to_read')),
+                TextInput::make('deniedMessage')->label('Message for accounts without access')->maxLength(300)->span(2)
+                    ->placeholder(__('content-restriction::restriction.no_access')),
+                TextInput::make('signInLabel')->label('Sign-in button')->maxLength(80)
+                    ->placeholder(__('content-restriction::restriction.sign_in')),
+                TextInput::make('registerLabel')->label('Create account button')->maxLength(80)
+                    ->placeholder(__('content-restriction::restriction.register')),
+                TextInput::make('buttonColor')->label('Sign-in button color')->color()->placeholder('#202725')
+                    ->rules(['nullable', 'regex:/^#[a-f0-9]{6}$/iD'])
+                    ->help('Text switches between black and white for contrast. Clear the color to use the theme.'),
             ]),
         ]);
     }
