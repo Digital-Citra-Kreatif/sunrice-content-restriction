@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Permission;
@@ -164,4 +165,10 @@ it('uses a full document visit from panel navigation and hides unavailable actio
     $this->actingAs(fileStaff('content-restriction.files.view'));
     $this->get($url, ['X-Inertia' => 'true'])->assertStatus(409)->assertHeader('X-Inertia-Location', $url);
     $this->get($url)->assertOk()->assertDontSee('Upload a file');
+});
+
+it('uses the panel nonce for the responsive file manager', function () {
+    Vite::useCspNonce();
+    $response = $this->actingAs(fileStaff('content-restriction.files.view'))->get('/admin/content-restriction/files')->assertOk();
+    $response->assertSee('nonce="'.Vite::cspNonce().'"', false);
 });
