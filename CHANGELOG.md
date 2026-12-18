@@ -6,6 +6,8 @@
 
 - `sunrice/account` comes from Packagist: `composer.json` no longer lists its GitHub repository.
 
+- Each restricted message now links back to its own page after sign-in or registration, even if another page is opened first.
+
 ## 0.1.0 (2026-11-21)
 
 - Needs `sunrice/account` 0.1 (was its `main`). Follows its prefixed route names (`sunrice.account.login`, `sunrice.account.register`),

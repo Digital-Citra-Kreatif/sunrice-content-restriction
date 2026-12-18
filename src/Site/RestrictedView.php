@@ -28,8 +28,8 @@ final class RestrictedView
         if (! $signedIn) {
             // The sign-in link brings them back to this page, which the page cache can't know: not kept.
             app(PageCache::class)->dontKeep();
-            $signInUrl = $account->redirectToSignIn()->getTargetUrl();
-            $registerUrl = $account->settings()->registration && Route::has('sunrice.account.register') ? $account->url('sunrice.account.register') : null;
+            $signInUrl = $account->signInUrl();
+            $registerUrl = $account->settings()->registration && Route::has('sunrice.account.register') ? $account->registerUrl() : null;
         }
         $view->with(['signedIn' => $signedIn, 'signInUrl' => $signInUrl, 'registerUrl' => $registerUrl]);
     }
