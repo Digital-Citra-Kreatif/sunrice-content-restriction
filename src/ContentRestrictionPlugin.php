@@ -8,6 +8,7 @@ use Sunrice\Account\AccountPlugin;
 use Sunrice\Admin\BasePlugin;
 use Sunrice\Admin\Panel;
 use Sunrice\Cms\CmsPlugin;
+use Sunrice\ContentRestriction\Admin\MembershipResource;
 use Sunrice\ContentRestriction\Settings\RestrictionSettings;
 
 /**
@@ -18,7 +19,9 @@ use Sunrice\ContentRestriction\Settings\RestrictionSettings;
  *
  * Adds Settings → Restricted content (behind
  * `content-restriction.settings.restrictions`), the Access card of the
- * entry and term editors, and the developer docs.
+ * entry and term editors, Administration → Memberships (time-limited
+ * grants of a site role, behind `content-restriction.memberships.view`,
+ * `.create`, `.update` and `.delete`), and the developer docs.
  */
 final class ContentRestrictionPlugin extends BasePlugin
 {
@@ -39,6 +42,7 @@ final class ContentRestrictionPlugin extends BasePlugin
     {
         $panel->share('sunriceAudienceRoles', fn () => request()->user($panel->getGuard())?->can(Panel::ACCESS) ? array_map(strval(...), array_keys(RestrictionSettings::roleOptions())) : null);
         $panel->settings(RestrictionSettings::class);
+        $panel->resources(MembershipResource::class);
         $panel->docs('Restricted content', dirname(__DIR__).'/docs');
     }
 }
