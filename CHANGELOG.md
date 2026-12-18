@@ -4,6 +4,8 @@
 
 - Require `sunrice/account` 0.2.1 or later in the 0.2 series so restricted content can run alongside Commerce.
 
+- Choosing `/` as the destination for restricted pages now redirects to the localized home page.
+
 - `sunrice/account` comes from Packagist: `composer.json` no longer lists its GitHub repository.
 
 ## 0.1.0 (2026-11-21)

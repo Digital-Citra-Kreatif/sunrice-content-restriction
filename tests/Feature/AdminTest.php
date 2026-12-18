@@ -87,3 +87,12 @@ it('saves a term\'s own access from its card', function () {
     $this->put("/admin/cms/terms/{$news->id}/cards/access", ['values' => ['access' => 'restricted']])->assertSessionHasNoErrors();
     $this->get('/topics/news')->assertRedirect();
 });
+
+it('honours the home page as the redirect in each language', function () {
+    $this->actingAs(staff('content-restriction.settings.restrictions'))
+        ->put('/admin/settings/restrictions', ['collections' => ['blog'], 'unauthorized' => 'page', 'redirectTo' => '/'])
+        ->assertSessionHasNoErrors();
+
+    $this->get('/blog/coffee-club')->assertRedirect('http://localhost');
+    $this->get('/en/blog/coffee-club')->assertRedirect('http://localhost/en');
+});
