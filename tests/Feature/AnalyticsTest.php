@@ -1,6 +1,8 @@
 <?php
 
+use Spatie\Permission\Models\Permission;
 use Sunrice\Account\Facades\Account;
+use Sunrice\Admin\Panel;
 use Sunrice\ContentRestriction\Analytics\PaywallAnalytics;
 use Sunrice\ContentRestriction\Models\PaywallDay;
 use Sunrice\ContentRestriction\Settings\RestrictionSettings;
@@ -41,4 +43,21 @@ it('expires attribution and counts registration only once', function () {
     $a->signedIn('registration');
     $a->signedIn('password');
     expect(PaywallDay::sum('registrations'))->toEqual(1)->and(PaywallDay::sum('signins'))->toEqual(0);
+});
+
+it('requires report permission and keeps totals read-only even for editors', function () {
+    $reader = siteUser();
+    $url = '/admin/content-restriction/paywall';
+    $this->get('/blog/coffee-club')->assertOk();
+    $reader->givePermissionTo(Permission::findOrCreate(Panel::ACCESS, 'web'));
+    $this->actingAs($reader)->get($url)->assertForbidden();
+    foreach (['view', 'create', 'delete', 'update'] as $ability) {
+        $reader->givePermissionTo(Permission::findOrCreate('content-restriction.paywall.'.$ability, 'web'));
+    }
+    $this->get($url)->assertOk();
+    $this->post($url, [])->assertForbidden();
+    $this->delete($url.'/'.PaywallDay::firstOrFail()->id)->assertForbidden();
+    restrictions(['analytics' => false]);
+    $this->get($url)->assertForbidden();
+    expect(PaywallDay::count())->toBe(1);
 });
