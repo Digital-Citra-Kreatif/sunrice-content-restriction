@@ -42,11 +42,17 @@ it('shows a guest the message with a link to sign in, in the page\'s language', 
         ->assertSee('Halaman ini khusus anggota.')
         ->assertSee(Account::url('sunrice.account.login'))->assertSee(Account::url('sunrice.account.register'))
         ->assertSee('<meta name="robots" content="noindex">', false);
-    $this->get('/en/blog/coffee-club')->assertOk()->assertSee('This page is for members.');
+    $target = '/en/blog/coffee-club?from=journal&page=2';
+    $login = 'http://localhost/en/account/login?'.http_build_query(['return' => $target]);
+    $register = 'http://localhost/en/account/register?'.http_build_query(['return' => $target]);
+    $this->get($target)->assertOk()->assertSee('This page is for members.')
+        ->assertSee('href="'.$login.'"', false)->assertSee('href="'.$register.'"', false);
 
-    // The sign-in link brings them back.
+    // A second tab must not change the destination of the first tab's link.
+    $this->get('/blog/coffee-club')->assertOk();
     siteUser();
-    $this->post(Account::url('sunrice.account.login.attempt'), ['email' => 'ana@example.com', 'password' => 'secret-pass'])->assertRedirect('http://localhost/en/blog/coffee-club');
+    $this->get($login)->assertOk();
+    $this->post(Account::url('sunrice.account.login.attempt'), ['email' => 'ana@example.com', 'password' => 'secret-pass'])->assertRedirect('http://localhost'.$target);
 });
 
 it('sends visitors who may not open it to a page of the site, in their language', function () {
