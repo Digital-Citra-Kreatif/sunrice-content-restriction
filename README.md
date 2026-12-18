@@ -11,7 +11,8 @@ Members-only content for [Sunrice CMS](https://github.com/Digital-Citra-Kreatif/
   open them, or kept as teasers.
 - An overridable Blade view for the message.
 
-Requires `sunrice/account` 0.2.1 or later in the 0.2 series.
+Requires `sunrice/account` 0.2.1 or later in the 0.2 series, or 0.3.11 or later in the 0.3 series.
+When switching Account versions, run `php artisan view:clear` to discard compiled sign-in forms.
 
 ```bash
 composer require sunrice/content-restriction

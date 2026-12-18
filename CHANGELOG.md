@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Require `sunrice/account` 0.2.1 or later in the 0.2 series so restricted content can run alongside Commerce.
+- Support `sunrice/account` `^0.2.1 || ^0.3.11` so sites can install Content Restriction alongside Commerce without downgrading Account.
 
 - `sunrice/account` comes from Packagist: `composer.json` no longer lists its GitHub repository.
 
