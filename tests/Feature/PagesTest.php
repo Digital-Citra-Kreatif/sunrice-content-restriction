@@ -120,3 +120,15 @@ it('returns a member to the localized restricted page with its query after passw
     ])->assertRedirect('http://localhost'.$target);
     $this->get($target)->assertOk()->assertSee('About Coffee club.');
 });
+
+it('uses the secondary account button for registration only while registration is open', function () {
+    restrictions(['unauthorized' => RestrictionSettings::MESSAGE]);
+    $this->get('/en/blog/coffee-club')->assertOk()
+        ->assertSee('class="account-button account-button--primary"', false)
+        ->assertSee('class="account-button">Create an account</a>', false);
+
+    Account::settings()->fill(['registration' => false])->save();
+    $this->get('/en/blog/coffee-club')->assertOk()
+        ->assertSee('class="account-button account-button--primary"', false)
+        ->assertDontSee('Create an account');
+});
