@@ -21,7 +21,7 @@
             <p class="account-actions content-restricted__actions">
                 <a href="{{ $signInUrl }}" class="account-button account-button--primary">{{ __('content-restriction::restriction.sign_in') }}</a>
                 @if ($registerUrl)
-                    <a href="{{ $registerUrl }}">{{ __('content-restriction::restriction.register') }}</a>
+                    <a href="{{ $registerUrl }}" class="account-button">{{ __('content-restriction::restriction.register') }}</a>
                 @endif
             </p>
         @endif
