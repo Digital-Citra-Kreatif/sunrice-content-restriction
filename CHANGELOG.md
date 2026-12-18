@@ -2,15 +2,17 @@
 
 ## Unreleased
 
-- Add collection and entry previews, a paywall divider, audience blocks and a Blade `@restricted` condition. Requires CMS and Admin 0.8.20 or newer in 0.8. Run `php artisan migrate`, republish both bundles and clear site caches. Custom access views should use `$previewParagraphs`. Restricted teaser search hits and raw field values are withheld.
+## 0.2.0 (2026-12-18)
 
-- Support `sunrice/account` `^0.2.1 || ^0.3.11` so sites can install Content Restriction alongside Commerce without downgrading Account.
+- Configure public previews per collection or entry using paragraphs, words, percentages, a manual excerpt or a paywall divider. Preview limits can reveal the entire text of short entries.
+- Restrict sections of a public page with audience blocks, a members-only divider or the Blade `@restricted` condition.
+- Restricted teasers stay out of search results for visitors without access. Custom access views should use `$previewParagraphs` in place of raw field values.
+- Sign-in and registration links retain the correct return page across tabs. Redirects to `/` respect the visitor’s language.
 
-- Choosing `/` as the destination for restricted pages now redirects to the localized home page.
+### Upgrading
 
-- `sunrice/account` comes from Packagist: `composer.json` no longer lists its GitHub repository.
-
-- Each restricted message now links back to its own page after sign-in or registration, even if another page is opened first.
+- Requires Sunrice Admin and CMS 0.8.20 or later in the 0.8 series. Install `sunrice/account` from Packagist with `^0.2.1 || ^0.3.11`.
+- Run `php artisan migrate`, `php artisan sunrice:assets` and `php artisan view:clear`. Clear cached site pages and reload open editors.
 
 ## 0.1.0 (2026-11-21)
 
