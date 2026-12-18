@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Omit restricted terms from sitemaps and cache preload. Requires CMS 0.8.20 or later in the 0.8 series. Clear existing site caches after upgrading.
+
 - Support `sunrice/account` `^0.2.1 || ^0.3.11` so sites can install Content Restriction alongside Commerce without downgrading Account.
 
 - Choosing `/` as the destination for restricted pages now redirects to the localized home page.

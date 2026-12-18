@@ -12,6 +12,7 @@ use Spatie\LaravelPackageTools\PackageServiceProvider;
 use Sunrice\Admin\Events\SettingsSaved;
 use Sunrice\Cms\Content;
 use Sunrice\Cms\Models\EntryTranslation;
+use Sunrice\Cms\Models\TermTranslation;
 use Sunrice\ContentRestriction\Editor\AccessCard;
 use Sunrice\ContentRestriction\Listeners\ForgetRestrictions;
 use Sunrice\ContentRestriction\Site\PageGate;
@@ -48,6 +49,10 @@ final class ContentRestrictionServiceProvider extends PackageServiceProvider
             /** @param  Builder<EntryTranslation>  $query */
             fn (Builder $query, bool $everyone) => app(Restrictions::class)->hide($query, $everyone),
             fn (): string => app(Restrictions::class)->viewer(),
+        );
+        Content::sitemapTermsUsing(
+            /** @param  Builder<TermTranslation>  $query */
+            fn (Builder $query) => app(Restrictions::class)->publicTerms($query),
         );
         View::composer(PageGate::VIEW, RestrictedView::class);
         Event::listen(SettingsSaved::class, ForgetRestrictions::class);

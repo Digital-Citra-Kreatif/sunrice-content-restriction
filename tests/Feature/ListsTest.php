@@ -75,3 +75,22 @@ it('has nothing to keep apart while nothing is restricted', function () {
     expect(app(Restrictions::class)->viewer())->toBe('')
         ->and(listed())->toBe(['About us', 'Coffee club', 'Open day']);
 });
+
+it('keeps the public sitemap and preload list independent of member access to terms', function () {
+    $members = topic('Members');
+    $open = topic('News');
+    restrictions(['taxonomies' => ['topics'], 'roles' => ['premium']]);
+    termAccess($open, 'everyone');
+    signIn(siteUser([], 'premium'));
+
+    $this->get('/topics/members')->assertOk();
+    $this->get('/sitemap.xml')->assertOk()->assertSee('/topics/news')->assertDontSee('/topics/members');
+    $pages = array_column(iterator_to_array(app(Sitemap::class)->pages(), false), 'url');
+    expect($pages)->toContain(url('/topics/news'))->not->toContain(url('/topics/members'));
+
+    restrictions(['taxonomies' => []]);
+    termAccess($members, 'restricted');
+    $this->get('/sitemap.xml')->assertOk()->assertDontSee('/topics/members');
+    termAccess($members, 'default');
+    $this->get('/sitemap.xml')->assertOk()->assertSee('/topics/members');
+});

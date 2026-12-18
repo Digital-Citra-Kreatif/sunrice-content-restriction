@@ -11,6 +11,7 @@ use Sunrice\Cms\Models\Entry;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
+use Sunrice\Cms\Models\TermTranslation;
 use Sunrice\Cms\Support\SiteCache;
 use Sunrice\ContentRestriction\Models\Restriction;
 use Sunrice\ContentRestriction\Settings\RestrictionSettings;
@@ -120,6 +121,35 @@ final class Restrictions
         }
         if ($denied !== []) {
             $query->where(fn (Builder $q) => $q->whereNotIn($entry, $denied)->orWhereIn($collection, $teasers));
+        }
+    }
+
+    /**
+     * Keep only public terms, even when a signed-in visitor builds the sitemap.
+     *
+     * @internal
+     *
+     * @param  Builder<TermTranslation>  $query
+     */
+    public function publicTerms(Builder $query): void
+    {
+        $open = $closed = [];
+        foreach ($this->own()[Restriction::TERM] ?? [] as $id => $rule) {
+            if ($rule->restricted) {
+                $closed[] = $id;
+            } else {
+                $open[] = $id;
+            }
+        }
+
+        $term = $query->getModel()->qualifyColumn('term_id');
+        $taxonomy = $query->getModel()->qualifyColumn('taxonomy_id');
+        $hidden = $this->taxonomyIds();
+        if ($hidden !== []) {
+            $query->where(fn (Builder $q) => $q->whereNotIn($taxonomy, $hidden)->orWhereIn($term, $open));
+        }
+        if ($closed !== []) {
+            $query->whereNotIn($term, $closed);
         }
     }
 

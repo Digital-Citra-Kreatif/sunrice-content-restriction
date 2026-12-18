@@ -80,7 +80,7 @@ Its lines are in `content-restriction::restriction` (English and Indonesian). Pu
 Entries a visitor can't open are left out of what the site lists: listing and term pages,
 `Cms::entries()` and `<x-sunrice-cms::entries>`, search, menus, entries fields and term counts.
 Collections set to "Still list their entries" keep them in lists as teasers. The sitemap never
-lists restricted entries, since search engines can't sign in. Cached lists are kept per kind of
+lists restricted entries or terms, since search engines can't sign in. Cached lists are kept per kind of
 visitor (guests, and each set of roles), so a member's list is never shown to a guest.
 
 ## The page cache
