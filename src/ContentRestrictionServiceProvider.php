@@ -5,18 +5,23 @@ declare(strict_types=1);
 namespace Sunrice\ContentRestriction;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Routing\Events\ResponsePrepared;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Sunrice\Account\Events\Registered;
+use Sunrice\Account\Events\SignedIn;
 use Sunrice\Admin\Events\SettingsSaved;
 use Sunrice\Cms\Content;
 use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Site\ContentAudience;
+use Sunrice\ContentRestriction\Analytics\PaywallAnalytics;
 use Sunrice\ContentRestriction\Editor\AccessCard;
 use Sunrice\ContentRestriction\Http\Controllers\DownloadProtectedFileController;
+use Sunrice\ContentRestriction\Listeners\AttributePaywallConversion;
 use Sunrice\ContentRestriction\Listeners\ForgetRestrictions;
 use Sunrice\ContentRestriction\Site\PageGate;
 use Sunrice\ContentRestriction\Site\Reader;
@@ -85,5 +90,10 @@ final class ContentRestrictionServiceProvider extends PackageServiceProvider
             ->get('content-restriction/files/{uuid}', DownloadProtectedFileController::class)
             ->where('uuid', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
             ->name('content-restriction.files.download');
+        // Paywall analytics (off until Settings → Restricted content turns it on): a successful
+        // site sign-in or registration, attributed to a recent impression through the session marker.
+        Event::listen(ResponsePrepared::class, [PaywallAnalytics::class, 'impression']);
+        Event::listen(SignedIn::class, AttributePaywallConversion::class);
+        Event::listen(Registered::class, AttributePaywallConversion::class);
     }
 }

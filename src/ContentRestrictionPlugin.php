@@ -12,6 +12,7 @@ use Sunrice\Admin\Panel;
 use Sunrice\Admin\Permissions\Permission;
 use Sunrice\Cms\CmsPlugin;
 use Sunrice\ContentRestriction\Admin\MembershipResource;
+use Sunrice\ContentRestriction\Admin\PaywallResource;
 use Sunrice\ContentRestriction\Http\Controllers\Admin\ProtectedFilesController;
 use Sunrice\ContentRestriction\Settings\RestrictionSettings;
 
@@ -22,7 +23,7 @@ use Sunrice\ContentRestriction\Settings\RestrictionSettings;
  *     $panel->plugin(CmsPlugin::make())->plugin(AccountPlugin::make())->plugin(ContentRestrictionPlugin::make());
  *
  * Adds restriction settings, entry and term access controls, memberships,
- * protected files and developer documentation.
+ * protected files, the optional paywall report and developer documentation.
  */
 final class ContentRestrictionPlugin extends BasePlugin
 {
@@ -62,6 +63,8 @@ final class ContentRestrictionPlugin extends BasePlugin
                 Route::delete('{file}', [ProtectedFilesController::class, 'destroy'])->name('destroy')->middleware('can:content-restriction.files.delete');
             });
         });
+        // Administration → Paywall report, behind content-restriction.paywall.view (hidden while analytics is off).
+        $panel->resources(PaywallResource::class);
         $panel->docs('Restricted content', dirname(__DIR__).'/docs');
     }
 }

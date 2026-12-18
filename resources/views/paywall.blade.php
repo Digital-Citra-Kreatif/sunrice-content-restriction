@@ -13,7 +13,7 @@
     @else
         <strong class="content-paywall__heading">{{ trim($copy->guestHeading) !== '' ? $copy->guestHeading : __('content-restriction::restriction.continue_reading') }}</strong>
         <div class="content-paywall__message">{{ trim($copy->guestMessage) !== '' ? $copy->guestMessage : __('content-restriction::restriction.sign_in_to_read') }}</div>
-        <div class="content-paywall__actions">
+        <div class="content-paywall__actions" @if ($copy->analytics && ! $signedIn) data-paywall-impression @endif>
             <a class="content-paywall__action content-paywall__primary" href="{{ $signInUrl }}">{{ trim($copy->signInLabel) !== '' ? $copy->signInLabel : __('content-restriction::restriction.sign_in') }}</a>
             @if ($registerUrl)
                 <a class="content-paywall__action content-paywall__secondary" href="{{ $registerUrl }}">{{ trim($copy->registerLabel) !== '' ? $copy->registerLabel : __('content-restriction::restriction.register') }}</a>

@@ -250,3 +250,17 @@ $rule->roles;                              // [] with restricted: any signed-in 
 ```
 
 A membership is tied to the original role and name. Renaming or deleting the role stops access. Recreating the same name does not transfer existing grants.
+## Paywall analytics
+
+Run `php artisan migrate`, then enable **Settings → Restricted content → Paywall analytics**.
+Give report readers `content-restriction.paywall.view` for **Administration → Paywall report**.
+Tracking starts off. Disabling it hides the report and preserves previous daily totals.
+
+Each successful HTML page showing one or more guest prompts counts once. Keep
+`data-paywall-impression` on the guest actions in a custom paywall view to participate.
+Redirects, previews, common bots and prefetches are excluded. These are page views,
+not unique visitors. A timestamp in the site session attributes the next successful
+Account sign-in or registration within 30 minutes, once, on the day of conversion.
+Registration counts at signup, even if email verification remains pending.
+The report stores daily totals only. Without a persistent session, conversions cannot
+be linked to earlier views.

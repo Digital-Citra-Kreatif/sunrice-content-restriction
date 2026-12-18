@@ -13,6 +13,7 @@ use Sunrice\Admin\Resources\Forms\Pairs;
 use Sunrice\Admin\Resources\Forms\Section;
 use Sunrice\Admin\Resources\Forms\Select;
 use Sunrice\Admin\Resources\Forms\TextInput;
+use Sunrice\Admin\Resources\Forms\Toggle;
 use Sunrice\Admin\Settings\Settings;
 use Sunrice\Admin\Support\Card;
 use Sunrice\Cms\Models\Collection;
@@ -73,6 +74,9 @@ final class RestrictionSettings extends Settings
     public string $registerLabel = '';
 
     public string $buttonColor = '';
+
+    /** Count paywall impressions and conversions, aggregated per day (off: nothing is counted). */
+    public bool $analytics = false;
 
     /** @return array{background: string, foreground: string}|null */
     public function buttonColors(): ?array
@@ -224,6 +228,10 @@ final class RestrictionSettings extends Settings
                 TextInput::make('buttonColor')->label('Sign-in button color')->color()->placeholder('#202725')
                     ->rules(['nullable', 'regex:/^#[a-f0-9]{6}$/iD'])
                     ->help('Text switches between black and white for contrast. Clear the color to use the theme.'),
+            ]),
+            Section::make('Paywall analytics')->description('Aggregated daily counts, no visitor, identifier or address stored. The report is under Administration → Paywall report, for roles with content-restriction.paywall.view.')->schema([
+                Toggle::make('analytics')->label('Count paywall impressions and conversions')
+                    ->help('Off: nothing is counted. On: one impression per page request that shows a guest the paywall (not bots, prefetches, HEAD requests or previews), and a sign-in or registration within half an hour of an impression, counted once.'),
             ]),
         ]);
     }

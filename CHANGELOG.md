@@ -10,6 +10,8 @@
   once. A grant never changes the account's actual roles, and levels never include a role that
   opens the admin. Run `php artisan migrate`.
 - Protected files: PDFs, safe images and documents uploaded to a dedicated private disk outside the public root, at server-generated UUID paths (a client never supplies a storage path; the public media library is never treated as private). Managed on a permission-gated **Protected files** page in the panel (`content-restriction.files.view`/`.create`/`.delete`), linked from Settings → Restricted content, with a role picker of any member vs selected roles. Signed-in accounts download through the stable named URL `content-restriction.files.download` (`ProtectedFile::url()`); guests and wrong roles are refused via `Restrictions::visitorRoles()` and the file's `Rule`. Downloads stream with `readStream()` + `stream_copy_to_stream()` (no `fpassthru`), `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Run `php artisan migrate` for the `content_protected_files` table.
+- Added an optional daily paywall report for guest impressions, sign-ins and registrations. Run `php artisan migrate` before enabling it.
+
 ## 0.2.1 (2026-12-18)
 
 - Restricted pages and inline paywalls now share a responsive prompt. Change the messages, button labels and sign-in color in Settings → Restricted content → Paywall. Themes can override CSS variables or a single Blade partial. Custom CSS targeting the old account card should use `.content-restricted` and `.content-paywall` instead.
