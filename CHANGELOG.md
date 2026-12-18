@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Membership management: Administration → Memberships grants an account a site role as a
+  membership level for a time (`content_memberships`), behind
+  `content-restriction.memberships.view`, `.create`, `.update` and `.delete`. Active grants are
+  merged into `Restrictions::visitorRoles()` for restricted pages, lists and audience blocks; the
+  expiry is exact (at its moment the grant stops counting, no cron) and a revoke takes effect at
+  once. A grant never changes the account's actual roles, and levels never include a role that
+  opens the admin. Run `php artisan migrate`.
 ## 0.2.1 (2026-12-18)
 
 - Restricted pages and inline paywalls now share a responsive prompt. Change the messages, button labels and sign-in color in Settings → Restricted content → Paywall. Themes can override CSS variables or a single Blade partial. Custom CSS targeting the old account card should use `.content-restricted` and `.content-paywall` instead.

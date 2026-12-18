@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Sunrice\ContentRestriction;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Sunrice\Account\Account;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Entry;
@@ -12,6 +14,7 @@ use Sunrice\Cms\Models\EntryTranslation;
 use Sunrice\Cms\Models\Taxonomy;
 use Sunrice\Cms\Models\Term;
 use Sunrice\Cms\Support\SiteCache;
+use Sunrice\ContentRestriction\Models\Membership;
 use Sunrice\ContentRestriction\Models\Restriction;
 use Sunrice\ContentRestriction\Settings\RestrictionSettings;
 
@@ -72,7 +75,10 @@ final class Restrictions
     }
 
     /**
-     * The visitor's account roles, sorted; null for a guest.
+     * The visitor's roles for content access, sorted; null for a guest.
+     * An account's own roles with the names of its active membership grants
+     * (Administration → Memberships) merged in. The grants name roles here
+     * only: the account's actual roles are never changed by them.
      *
      * @return list<string>|null
      */
@@ -80,10 +86,24 @@ final class Restrictions
     {
         if ($this->roles === false) {
             $user = app(Account::class)->user();
-            $this->roles = $user === null ? null : app(Account::class)->roles($user);
+            $this->roles = $user === null ? null : $this->rolesOf($user);
         }
 
         return $this->roles;
+    }
+
+    /** @return list<string> */
+    private function rolesOf(Authenticatable $user): array
+    {
+        $roles = app(Account::class)->roles($user);
+        $key = $user instanceof Model ? $user->getKey() : null;
+        if (is_int($key) || is_string($key)) {
+            $roles = [...$roles, ...Membership::activeRoleNames($key)];
+        }
+        $roles = array_values(array_unique($roles));
+        sort($roles);
+
+        return $roles;
     }
 
     /** Whether anything is restricted: a collection, a taxonomy, or an entry's or term's own. */
@@ -145,11 +165,12 @@ final class Restrictions
         return $roles === null ? 'guest' : 'account:'.implode(',', $roles);
     }
 
-    /** After an entry's or term's access, or the settings, changed: read again, and the site's caches start over. */
+    /** After an entry's or term's access, the settings, or a membership grant changed: read again, and the site's caches start over. */
     public function changed(): void
     {
         $this->own = null;
         $this->ids = [];
+        $this->roles = false;
         app(SiteCache::class)->changed('content-restriction');
     }
 
