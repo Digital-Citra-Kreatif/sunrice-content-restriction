@@ -12,10 +12,11 @@ use Illuminate\Database\Eloquent\Model;
  * when `roles` is empty). Without a row, its collection's or taxonomy's
  * setting applies.
  *
+ * @property array<string,mixed>|null $preview
  * @property int $id
  * @property string $restrictable_type 'entry' or 'term'
  * @property int $restrictable_id
- * @property string $access 'everyone' or 'restricted'
+ * @property string $access 'everyone', 'default' or 'restricted'
  * @property array<mixed>|null $roles role names (as stored: read them with roleNames())
  */
 final class Restriction extends Model
@@ -34,7 +35,7 @@ final class Restriction extends Model
 
     protected function casts(): array
     {
-        return ['restrictable_id' => 'integer', 'roles' => 'array'];
+        return ['restrictable_id' => 'integer', 'roles' => 'array', 'preview' => 'array'];
     }
 
     /** @return list<string> */

@@ -37,6 +37,7 @@ final class ContentRestrictionPlugin extends BasePlugin
 
     public function register(Panel $panel): void
     {
+        $panel->share('sunriceAudienceRoles', fn () => request()->user($panel->getGuard())?->can(Panel::ACCESS) ? array_map(strval(...), array_keys(RestrictionSettings::roleOptions())) : null);
         $panel->settings(RestrictionSettings::class);
         $panel->docs('Restricted content', dirname(__DIR__).'/docs');
     }

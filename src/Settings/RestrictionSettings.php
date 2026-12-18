@@ -8,6 +8,7 @@ use Closure;
 use Spatie\Permission\Models\Role;
 use Sunrice\Admin\Panel;
 use Sunrice\Admin\Resources\Forms\Form;
+use Sunrice\Admin\Resources\Forms\Pairs;
 use Sunrice\Admin\Resources\Forms\Section;
 use Sunrice\Admin\Resources\Forms\Select;
 use Sunrice\Admin\Resources\Forms\TextInput;
@@ -52,6 +53,53 @@ final class RestrictionSettings extends Settings
     /** With self::PAGE: the site path they're sent to. */
     public string $redirectTo = '';
 
+    public string $previews = '';
+
+    /** @return array<string,mixed> */
+    public function previewFor(int $id): array
+    {
+        foreach (explode("\n", $this->previews) as $line) {
+            [$key, $value] = array_pad(explode(':', $line, 2), 2, '');
+            if (trim($key) === 'c'.$id) {
+                return self::parsePreview(trim($value)) ?? ['preview' => 'none'];
+            }
+        }
+
+        return ['preview' => 'none'];
+    }
+
+    /** @return array<string,mixed>|null */
+    private static function parsePreview(string $value): ?array
+    {
+        if ($value === '' || $value === 'none') {
+            return ['preview' => 'none'];
+        }
+        if (! preg_match('/^(divider|manual|([1-9][0-9]*)(%| words?| paragraphs?))(?: ([a-zA-Z_][a-zA-Z0-9_]*))?$/D', $value, $match)) {
+            return null;
+        }
+        $source = $match[4] ?? 'body';
+        $limit = (int) ($match[2] ?? 0);
+        $mode = match (trim($match[3] ?? '')) {
+            '%' => 'percent','word','words' => 'words','paragraph','paragraphs' => 'paragraphs',default => $match[1],
+        };
+        if (($mode === 'manual' && $source === 'body') || $limit > (['words' => 5000, 'percent' => 99, 'paragraphs' => 100][$mode] ?? 0)) {
+            return null;
+        }
+
+        return ['preview' => $mode, 'source' => $source, $mode => $limit];
+    }
+
+    private static function checkPreviews(mixed $value): ?string
+    {
+        foreach (explode("\n", is_string($value) ? $value : '') as $line) {
+            if (trim($line) !== '' && (! preg_match('/^c[0-9]+:(.*)$/D', trim($line), $parts) || self::parsePreview(trim($parts[1])) === null)) {
+                return 'Use divider, manual intro, 1–100 paragraphs, 1–5000 words or 1–99%.';
+            }
+        }
+
+        return null;
+    }
+
     public static function key(): string
     {
         return self::KEY;
@@ -85,6 +133,11 @@ final class RestrictionSettings extends Settings
                 Select::make('teasers')->label('Still list their entries')->multiple()->span(2)
                     ->options(fn (): array => self::collectionOptions())
                     ->help('Restricted entries of these collections stay in lists, as a teaser leading to their page. Other collections\' are left out.'),
+            ]),
+            Section::make('Public previews')->schema([
+                Pairs::make('previews')->label('Preview for restricted entries')->fixed(Collection::query()->orderBy('title')->get()->mapWithKeys(fn (Collection $collection) => ['c'.$collection->id => $collection->title])->all())
+                    ->rules([self::rule(self::checkPreviews(...))])
+                    ->help('Leave blank for no preview. Try 2 paragraphs, 50 words, 20%, divider or manual intro. Append a field handle to read from a field other than body. A preview replaces redirects with the access message.'),
             ]),
             Section::make('Visitors who may not open a page')->columns(2)->schema([
                 Select::make('unauthorized')->label('A guest goes to')->required()->span(2)

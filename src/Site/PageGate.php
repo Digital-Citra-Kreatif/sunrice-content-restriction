@@ -34,6 +34,9 @@ final class PageGate
         if ($rule === null || $restrictions->allows($rule)) {
             return null;
         }
+        if ($page->entry !== null && Preview::enabled($page->entry)) {
+            return self::VIEW;
+        }
         $settings = $restrictions->settings();
         $guest = $restrictions->visitorRoles() === null;
         if ($guest && $settings->unauthorized === RestrictionSettings::SIGN_IN) {

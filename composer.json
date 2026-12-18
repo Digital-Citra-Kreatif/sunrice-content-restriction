@@ -17,7 +17,7 @@
         "spatie/laravel-package-tools": "^1.93",
         "sunrice/account": "^0.2.1 || ^0.3.11",
         "sunrice/admin": "^0.8.1",
-        "sunrice/cms": "^0.8.1"
+        "sunrice/cms": "^0.8.20"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",

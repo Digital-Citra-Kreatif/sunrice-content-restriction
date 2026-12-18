@@ -55,8 +55,8 @@ it('shows the Access card in the entry editor, saying what the collection gives'
     $this->actingAs(staff('cms.entries.view', 'cms.entries.update'));
 
     $this->get("/admin/cms/collections/blog/entries/{$this->club->entry_id}/edit")->assertInertia(fn (Assert $page) => $page
-        ->where('cards.0.key', 'access')
-        ->where('cards.0.values', ['access' => 'default', 'roles' => []])
+        ->where('sunriceAudienceRoles.0', 'premium')->where('cards.0.key', 'access')
+        ->where('cards.0.values.access', 'default')->where('cards.0.values.roles', [])->where('cards.0.values.preview', 'inherit')
         ->where('cards.0.sections.0.fields.0.options.0.label', 'As Blog is: signed-in accounts (premium)'));
 });
 
@@ -95,4 +95,17 @@ it('honours the home page as the redirect in each language', function () {
 
     $this->get('/blog/coffee-club')->assertRedirect('http://localhost');
     $this->get('/en/blog/coffee-club')->assertRedirect('http://localhost/en');
+});
+
+it('validates preview limits on the settings page and the Access card', function () {
+    $this->actingAs(staff('cms.entries.view', 'cms.entries.update', 'content-restriction.settings.restrictions'));
+    $key = 'c'.$this->club->collection_id.': ';
+    $this->put('/admin/settings/restrictions', ['unauthorized' => 'login', 'previews' => $key.'110%'])->assertSessionHasErrors('previews');
+    $this->put('/admin/settings/restrictions', ['unauthorized' => 'login', 'previews' => $key.'20%'])->assertSessionHasNoErrors();
+    expect(app(RestrictionSettings::class)->previewFor($this->club->collection_id)['percent'])->toBe(20);
+    $url = "/admin/cms/entries/{$this->club->entry_id}/cards/access";
+    $values = ['access' => 'restricted', 'preview' => 'percent', 'source' => 'body'];
+    $this->put($url, ['values' => $values + ['percent' => 100]])->assertSessionHasErrors();
+    $this->put($url, ['values' => $values + ['percent' => 30]])->assertSessionHasNoErrors();
+    expect(Restriction::query()->sole()->preview['percent'])->toBe(30);
 });

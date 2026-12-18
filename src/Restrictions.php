@@ -29,6 +29,17 @@ final class Restrictions
     /** @var array<string, array<int, Rule>>|null type => id => its own rule */
     private ?array $own = null;
 
+    /** @var array<int,array<string,mixed>> */
+    private array $previews = [];
+
+    /** @return array<string,mixed> */
+    public function preview(Entry $entry): array
+    {
+        $this->own();
+
+        return $this->previews[$entry->id] ?? $this->settings()->previewFor($entry->collection_id);
+    }
+
     /** @var list<string>|null|false the visitor's roles (null: a guest); false: not read yet */
     private array|null|false $roles = false;
 
@@ -99,10 +110,10 @@ final class Restrictions
      *
      * @param  Builder<EntryTranslation>  $query
      */
-    public function hide(Builder $query, bool $everyone): void
+    public function hide(Builder $query, bool $everyone, bool $search = false): void
     {
         $roles = $everyone ? null : $this->visitorRoles();
-        $teasers = $everyone ? [] : $this->collectionIds('teasers');
+        $teasers = $everyone || $search ? [] : $this->collectionIds('teasers');
         $collection = $query->getModel()->qualifyColumn('collection_id');
         $entry = $query->getModel()->qualifyColumn('entry_id');
 
@@ -152,7 +163,14 @@ final class Restrictions
     {
         if ($this->own === null) {
             $this->own = [];
+            $this->previews = [];
             foreach (Restriction::query()->get() as $row) {
+                if ($row->restrictable_type === Restriction::ENTRY && $row->preview !== null) {
+                    $this->previews[$row->restrictable_id] = $row->preview;
+                }
+                if ($row->access === 'default') {
+                    continue;
+                }
                 $this->own[$row->restrictable_type][$row->restrictable_id] = $row->access === Restriction::RESTRICTED
                     ? new Rule(true, $row->roleNames())
                     : Rule::everyone();
