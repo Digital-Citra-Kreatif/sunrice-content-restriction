@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunrice\ContentRestriction\Settings;
 
 use Closure;
+use Illuminate\Contracts\Auth\Access\Authorizable;
 use Spatie\Permission\Models\Role;
 use Sunrice\Admin\Panel;
 use Sunrice\Admin\Resources\Forms\Form;
@@ -13,6 +14,7 @@ use Sunrice\Admin\Resources\Forms\Section;
 use Sunrice\Admin\Resources\Forms\Select;
 use Sunrice\Admin\Resources\Forms\TextInput;
 use Sunrice\Admin\Settings\Settings;
+use Sunrice\Admin\Support\Card;
 use Sunrice\Cms\Models\Collection;
 use Sunrice\Cms\Models\Taxonomy;
 
@@ -140,6 +142,25 @@ final class RestrictionSettings extends Settings
     public static function key(): string
     {
         return self::KEY;
+    }
+
+    /**
+     * A card under the form linking to the Protected files page, for those
+     * who may open it.
+     *
+     * @return list<Card>
+     */
+    public static function cards(Authorizable $user): array
+    {
+        if (! $user->can('content-restriction.files.view')) {
+            return [];
+        }
+
+        return [
+            Card::make('Protected files')
+                ->description('PDFs, safe images and documents in private storage, outside the public root. Signed-in accounts download them through their stable URL, with one of the chosen roles or any account when none is chosen.')
+                ->link('Manage protected files', route('sunrice.admin.content-restriction.files.index')),
+        ];
     }
 
     public static function label(): string

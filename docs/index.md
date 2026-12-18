@@ -204,6 +204,36 @@ always gets fresh pages. A restricted page sends guests elsewhere or shows them 
 neither is kept. Saving the settings, an Access card or a membership grant starts the site's
 caches over.
 
+## Protected files
+
+Protected files are uploads — PDFs, safe images (JPEG, PNG, GIF, WebP) and documents — kept on a
+dedicated private disk outside the public root (`storage/app/content-restriction` by default; the
+disk, root, size bound and accepted mime types are in `config/content-restriction.php`). Each
+lives at a server-generated `{uuid}/{filename}` path: a client never supplies a storage path, the
+mime type is read from the file's contents, and the public media library's files are never treated
+as protected.
+
+Manage them on **Protected files** in the panel — behind `content-restriction.files.view`, with
+`.create` and `.delete` for uploading and deleting — linked from Settings → Restricted content.
+The upload form picks who may download: any signed-in account, or accounts with one of the
+selected roles.
+
+Link a file from rich text and templates with its stable named URL:
+
+```php
+$file->url(); // route('content-restriction.files.download', ['uuid' => $file->uuid])
+```
+
+The download route checks the file's `Rule` against `Restrictions::visitorRoles()`: guests and
+accounts without one of the roles get 403; an unknown uuid or bytes missing from the private disk
+get 404. Authorized downloads stream through `readStream()` and `stream_copy_to_stream()` (never
+`fpassthru()`) with `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`.
+
+For plugins, `Sunrice\ContentRestriction\ProtectedFiles` stores (`store($upload, $roles, $title)`,
+checked against the configured bounds), deletes, and answers the private `disk()`;
+`Sunrice\ContentRestriction\Models\ProtectedFile` answers `rule()`, `roleNames()` and `url()`.
+Run `php artisan migrate` for the `content_protected_files` table.
+
 ## For plugins
 
 `Sunrice\ContentRestriction\Restrictions` (one per request) answers who may open what:
