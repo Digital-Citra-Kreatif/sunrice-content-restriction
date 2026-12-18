@@ -55,6 +55,13 @@ final class ContentRestrictionServiceProvider extends PackageServiceProvider
             fn (Builder $query, bool $everyone) => app(Restrictions::class)->hide($query, $everyone),
             fn (): string => app(Restrictions::class)->viewer(),
         );
+        // Rich text can be hydrated before Blade renders the page. Its early
+        // render then loses the head stack, so push again inside the layout.
+        View::composer('cms.layout', static function (): void {
+            if (request()->attributes->get(Reader::INLINE_PROMPT)) {
+                view('content-restriction::push-styles')->render();
+            }
+        });
         View::composer(PageGate::VIEW, RestrictedView::class);
         Event::listen(SettingsSaved::class, ForgetRestrictions::class);
     }

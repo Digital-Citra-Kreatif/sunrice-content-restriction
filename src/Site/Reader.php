@@ -16,6 +16,8 @@ use Sunrice\ContentRestriction\Restrictions;
 /** @internal */
 final class Reader implements ContentAudience
 {
+    public const INLINE_PROMPT = 'content-restriction.inline-prompt';
+
     public function allows(string $mode, array $roles): bool
     {
         app(PageCache::class)->dontKeep();
@@ -25,11 +27,15 @@ final class Reader implements ContentAudience
 
     public function prompt(): string
     {
+        request()->attributes->set(self::INLINE_PROMPT, true);
         $account = app(Account::class);
-        $url = $account->signInUrl();
-        $join = $account->settings()->registration && Route::has('sunrice.account.register') ? ' <a href="'.e($account->registerUrl()).'">'.e(__('content-restriction::restriction.register')).'</a>' : '';
 
-        return '<p class="content-paywall"><a href="'.e($url).'">'.e(__('content-restriction::restriction.continue_reading')).'</a>'.$join.'</p>';
+        return view('content-restriction::paywall', [
+            'inline' => true,
+            'signedIn' => false,
+            'signInUrl' => $account->signInUrl(),
+            'registerUrl' => $account->settings()->registration && Route::has('sunrice.account.register') ? $account->registerUrl() : null,
+        ])->render();
     }
 
     public function fields(EntryTranslation $entry, array $data): array
